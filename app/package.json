@@ -23,7 +23,7 @@
   },
   "dependencies": {
     "@ghostery/adblocker-electron": "2.20.3",
-    "tldts-experimental": "7.5.5"
+    "tldts-experimental": "7.6.1"
   },
   "devDependencies": {
     "electron": "45.4.1",
