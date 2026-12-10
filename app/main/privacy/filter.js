@@ -164,7 +164,8 @@ export function rewriteResponseHeaders(details, settings, headers) {
 
 // getBlocker() → Ghostery's engine or null (lists still loading, or blocking off).
 // onBlocked(details) hears about every request the blocker cancels or redirects.
-export function createFilter({ getSettings, getBlocker, onBlocked = () => {} }) {
+// getGuard() → the local guard or null; it cleans page loads only, after the static list.
+export function createFilter({ getSettings, getBlocker, onBlocked = () => {}, getGuard = () => null }) {
   const upgraded = new Set();
   const adblockOn = (details) => {
     const s = getSettings();
@@ -173,7 +174,12 @@ export function createFilter({ getSettings, getBlocker, onBlocked = () => {} }) 
 
   const onBeforeRequest = (details, callback) => {
     if (INTERNAL.test(details.url)) return callback({});
-    const next = () => callback(decide(details, getSettings(), upgraded));
+    const next = () => {
+      const res = decide(details, getSettings(), upgraded);
+      const guard = details.resourceType === "mainFrame" && !res.redirectURL && !res.cancel ? getGuard() : null;
+      if (!guard) return callback(res);
+      guard.cleanUrl(details.url).then((c) => callback(c ? { redirectURL: c.url } : res), () => callback(res));
+    };
     const blocker = adblockOn(details);
     if (!blocker) return next();
     let answered = false;
