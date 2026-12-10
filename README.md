@@ -180,12 +180,12 @@ They're off until you add the models:
 
 ```sh
 cd app && npm install            # brings the optional onnxruntime-node and @huggingface/tokenizers
-hf download Lucasgitguy-co/browser-guard --local-dir ~/Library/Application\ Support/Archium/guard
+hf download Lucasgitguy-co/browser-guard --include "url_cleaner/*" "injection_guard/*" --local-dir ~/Library/Application\ Support/Archium/guard
 ```
 
 On Linux the folder is `~/.config/Archium/guard`. Restart Archium. The CLI reads the same folder, or `ARCHIUM_GUARD_DIR`. Without the models or packages nothing changes.
 
-On hand-written real-world URLs the URL model found 71% of tracking parameters against the list's 21%, but it also stripped 4 parameters that pages needed (a WordPress nonce, a SharePoint flag, a Skyscanner option, a payment IBAN), so leave it off if a broken link costs you more than a tracker. The injection model caught 16 of 20 hand-written attacks and flagged 2 of 20 benign pages. Agents should still ask before acting on what a page says. Details: the [model card](https://huggingface.co/Lucasgitguy-co/browser-guard).
+On hand-written real-world URLs the URL model found 71% of tracking parameters against the list's 21%, but it also stripped 4 parameters that pages needed (a WordPress nonce, a SharePoint flag, a Skyscanner option, an Apple Maps view), so leave it off if a broken link costs you more than a tracker. The injection model caught 16 of 20 hand-written attacks and flagged 4 of 20 benign pages, mostly pages about prompt injection itself. Agents should still ask before acting on what a page says. Details: the [model card](https://huggingface.co/Lucasgitguy-co/browser-guard).
 
 </details>
 
