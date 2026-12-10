@@ -5,6 +5,8 @@ import { app, session } from "electron";
 import { createFilter } from "./filter.js";
 import { getBlocker, enableCosmetics } from "./adblock.js";
 import { chromeUserAgent } from "./ua.js";
+import { join } from "node:path";
+import { loadGuard } from "../guard/index.js";
 
 export { chromeUserAgent };
 
@@ -23,12 +25,18 @@ export function configureDns(settings) {
 }
 
 const prepared = new WeakSet();
+let guard = null;
+let guardStarted = false;
 
 // askPermission({ webContents, origin, permission }) → Promise<boolean>; decided by the window's prompt.
 export function prepareSession(ses, { getSettings, askPermission, onBlocked, preload }) {
   if (prepared.has(ses)) return ses;
   prepared.add(ses);
-  const filter = createFilter({ getSettings, getBlocker, onBlocked });
+  if (!guardStarted) {
+    guardStarted = true; // loaded once, in the background; pages load unguarded until it's ready
+    loadGuard(join(app.getPath("userData"), "guard")).then((g) => (guard = g));
+  }
+  const filter = createFilter({ getSettings, getBlocker, onBlocked, getGuard: () => guard });
   ses.webRequest.onBeforeRequest({ urls: ["<all_urls>"] }, filter.onBeforeRequest);
   ses.webRequest.onBeforeSendHeaders({ urls: ["<all_urls>"] }, filter.onBeforeSendHeaders);
   ses.webRequest.onHeadersReceived({ urls: ["<all_urls>"] }, filter.onHeadersReceived);

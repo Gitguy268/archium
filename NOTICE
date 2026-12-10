@@ -70,3 +70,10 @@ DATA
 app/main/privacy/url-cleaner.json lists widely documented tracking parameter names
 (utm_*, fbclid, gclid and similar). It is this project's own list.
 Branding (branding/) is this project's own.
+
+OPTIONAL LOCAL GUARD
+--------------------
+app/main/guard/guard.ts comes from Browser Guard (https://github.com/Gitguy268/browser-guard,
+Apache-2.0, same author). It loads onnxruntime-node (MIT, Microsoft) and @huggingface/tokenizers
+(Apache-2.0), both optional dependencies, and models the user downloads separately
+(Lucasgitguy-co/browser-guard on Hugging Face, Apache-2.0; base models Ettin by JHU CLSP, MIT).

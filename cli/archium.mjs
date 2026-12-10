@@ -72,7 +72,29 @@ export function toolList() {
   }));
 }
 
-export async function handleMcp(msg, send = request) {
+// The local prompt-injection guard, if its models are installed (see app/main/guard).
+export async function cliGuard(env = process.env) {
+  try {
+    const { loadGuard } = await import("../app/main/guard/index.js");
+    return await loadGuard(env.ARCHIUM_GUARD_DIR || join(userDataDir(env), "guard"));
+  } catch {
+    return null;
+  }
+}
+
+// Page text for an agent, with passages that look like prompt injection taken out.
+export async function guardPage(result, guard) {
+  if (!guard || typeof result?.text !== "string") return result;
+  const [title, text] = await Promise.all([guard.sanitize(result.title ?? ""), guard.sanitize(result.text)]);
+  return {
+    ...result,
+    title: title.text,
+    text: text.text,
+    guard: { flagged: title.flagged || text.flagged, removed: title.removed + text.removed, score: Number(Math.max(title.score, text.score).toFixed(3)) },
+  };
+}
+
+export async function handleMcp(msg, send = request, getGuard = cliGuard) {
   const reply = (result) => ({ jsonrpc: "2.0", id: msg.id, result });
   const fail = (code, message) => ({ jsonrpc: "2.0", id: msg.id, error: { code, message } });
   if (msg.id === undefined) return null; // notifications need no answer
@@ -92,7 +114,8 @@ export async function handleMcp(msg, send = request) {
       const tool = TOOLS.find((t) => t.name === msg.params?.name);
       if (!tool) return fail(-32602, `unknown tool ${msg.params?.name}`);
       try {
-        const result = await send(tool.method, msg.params.arguments ?? {});
+        let result = await send(tool.method, msg.params.arguments ?? {});
+        if (tool.name === "get_page_text") result = await guardPage(result, await getGuard());
         if (tool.name === "screenshot") return reply({ content: [{ type: "image", data: result.data, mimeType: result.mimeType }] });
         return reply({ content: [{ type: "text", text: JSON.stringify(result, null, 2) }] });
       } catch (e) {

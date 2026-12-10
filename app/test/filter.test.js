@@ -80,3 +80,18 @@ test("the dispatcher runs Ghostery first, then the cleaner", () => {
     assert.deepEqual(await run({ url: "https://ads.example/x.js", resourceType: "script", webContents: page("https://a.site/") }), {});
   })();
 });
+
+test("the local guard cleans page loads after the list, and nothing else", async () => {
+  const s = settings({ adblock: false, httpsFirst: false });
+  const seen = [];
+  const guard = { cleanUrl: async (u) => (seen.push(u), u.includes("zx_clk") ? { url: u.replace(/[?&]zx_clk=[^&]*/, "") } : null) };
+  const f = createFilter({ getSettings: () => s, getBlocker: () => null, getGuard: () => guard });
+  const run = (details) => new Promise((resolve) => f.onBeforeRequest(details, resolve));
+  assert.deepEqual(await run({ url: "https://a.example/p?q=1&zx_clk=9f2c", resourceType: "mainFrame" }), { redirectURL: "https://a.example/p?q=1" });
+  // the static list runs first; the guard sees the URL only once the list has nothing to remove
+  assert.deepEqual(await run({ url: "https://a.example/?utm_source=x", resourceType: "mainFrame" }), { redirectURL: "https://a.example/" });
+  assert.deepEqual(await run({ url: "https://a.example/s.js?zx_clk=1", resourceType: "script" }), {});
+  assert.deepEqual(seen, ["https://a.example/p?q=1&zx_clk=9f2c"]);
+  const broken = createFilter({ getSettings: () => s, getBlocker: () => null, getGuard: () => ({ cleanUrl: async () => { throw new Error("x"); } }) });
+  assert.deepEqual(await new Promise((r) => broken.onBeforeRequest({ url: "https://a.example/?q=1", resourceType: "mainFrame" }, r)), {});
+});

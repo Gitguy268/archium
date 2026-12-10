@@ -118,7 +118,7 @@ The glass is real refraction: an SVG displacement map computed for each panel's 
 <summary><b>Privacy</b></summary>
 
 - **Blocking:** Ghostery's engine with EasyList, EasyPrivacy, uBlock Origin's lists and cookie notices. The lock left of the address shows the count for the page and turns blocking or cookie blocking off per site.
-- **Clean links:** 68 tracking parameters (`utm_*`, `fbclid`, `gclid`…) are removed before a page loads.
+- **Clean links:** 68 tracking parameters (`utm_*`, `fbclid`, `gclid`…) are removed before a page loads, plus whatever the optional local guard is sure about (see below).
 - **HTTPS first:** http addresses are tried over HTTPS; a site without it gets a page that offers http and remembers your choice.
 - **Third parties** get no cookies and only the site you came from, not the page.
 - **Global Privacy Control**, no link-tracking pings, WebRTC kept to the public interface, **DNS over HTTPS** (Quad9 by default; Mullvad, Cloudflare or off).
@@ -168,6 +168,24 @@ archium-cli tabs --json               # everything has --json
 ```
 
 For Claude, Cursor or another MCP client, add a stdio server that runs `archium-cli mcp`. It offers `list_tabs`, `open_tab`, `get_page_text`, `get_page_links`, `click`, `type_text`, `screenshot`, `search_history`, `archive_page` and a few more.
+
+</details>
+
+<details>
+<summary><b>Local guard (optional)</b></summary>
+
+Two small local models from [Browser Guard](https://github.com/Gitguy268/browser-guard) can sit behind the static lists. `url_cleaner` looks at every query parameter of a page load the list left alone and strips the ones it is sure are tracking. `injection_guard` reads the page text that `get_page_text` hands to an AI agent over MCP and replaces passages that look like prompt injection with a notice. Both run on the CPU in a few milliseconds.
+
+They're off until you add the models:
+
+```sh
+cd app && npm install            # brings the optional onnxruntime-node and @huggingface/tokenizers
+hf download Lucasgitguy-co/browser-guard --exclude "pytorch/*" --local-dir ~/Library/Application\ Support/Archium/guard
+```
+
+On Linux the folder is `~/.config/Archium/guard`. Restart Archium. The CLI reads the same folder, or `ARCHIUM_GUARD_DIR`. Without the models or packages nothing changes.
+
+On hand-written real-world URLs the URL model found 71% of tracking parameters against the list's 21%, but it also stripped 4 parameters that pages needed (a WordPress nonce, a SharePoint flag, a Skyscanner option, an Apple Maps view), so leave it off if a broken link costs you more than a tracker. The injection model caught 16 of 20 hand-written attacks and flagged 4 of 20 benign pages, mostly pages about prompt injection itself. Agents should still ask before acting on what a page says. Details: the [model card](https://huggingface.co/Lucasgitguy-co/browser-guard).
 
 </details>
 

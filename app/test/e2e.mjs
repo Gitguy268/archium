@@ -4,7 +4,7 @@
 //   SHOTS=1 npm run e2e  also writes README screenshots to test/screenshots/
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, existsSync } from "node:fs";
+import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, existsSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -68,6 +68,9 @@ writeFileSync(
   JSON.stringify({ httpAllowed: ["news.example.com", "tracker.example.org", "other.example.net"], agentAccess: true, archiveAfterHours: 12 }),
 );
 const netlog = join(userData, "netlog.json");
+// The local guard (optional): ARCHIUM_GUARD_DIR=<models> puts it in the fresh profile.
+const GUARD = process.env.ARCHIUM_GUARD_DIR;
+if (GUARD) symlinkSync(GUARD, join(userData, "guard"));
 
 const app = await _electron.launch({
   executablePath: PACKAGED ?? require("electron"),
@@ -456,6 +459,19 @@ await check("an MCP client reads a page through `archium mcp`", async () => {
   assert(replies[0].result.serverInfo.name === "archium", "initialize");
   assert(text.includes("News article"), text.slice(0, 200));
 });
+
+if (GUARD) {
+  await check("the local guard strips a tracker no list knows, and keeps the page's own parameter", async () => {
+    const url = `http://news.example.com:${port}/article?id=5&zx_clk=Cj0KCQiA4ZqrBhD7ARIsAH4`;
+    await main(({}, u) => {
+      const hub = globalThis.__archium;
+      hub.newTab([...hub.windows][0], u);
+    }, url);
+    const page = await pageFor(`http://news.example.com:${port}/article?id=5`);
+    await until(() => !page.url().includes("zx_clk"), `guard left zx_clk: ${page.url()}`);
+    assert(page.url().includes("id=5"), page.url());
+  });
+}
 
 // Last: after a window closes, Playwright can lose track of new pages on Linux.
 await check("Little Archium opens a link and moves it into the main window", async () => {
