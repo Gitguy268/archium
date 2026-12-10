@@ -180,7 +180,7 @@ They're off until you add the models:
 
 ```sh
 cd app && npm install            # brings the optional onnxruntime-node and @huggingface/tokenizers
-hf download Lucasgitguy-co/browser-guard --include "url_cleaner/*" "injection_guard/*" --local-dir ~/Library/Application\ Support/Archium/guard
+hf download Lucasgitguy-co/browser-guard --exclude "pytorch/*" --local-dir ~/Library/Application\ Support/Archium/guard
 ```
 
 On Linux the folder is `~/.config/Archium/guard`. Restart Archium. The CLI reads the same folder, or `ARCHIUM_GUARD_DIR`. Without the models or packages nothing changes.
