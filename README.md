@@ -12,11 +12,8 @@ It runs on Electron's Chromium rather than a Helium build. [docs/helium-parity.m
 
 <p align="center"><img src="docs/img/demo.gif" alt="Animated demo: the command bar finds a tab in another space, a link opens in Glance, two pages go side by side" width="900"></p>
 
-<!-- live-links -->
 **Live:** [gitguy268.github.io/archium](https://gitguy268.github.io/archium/) · [archium-pied.vercel.app](https://archium-pied.vercel.app)
-<!-- /live-links -->
 
-<!-- run-steps:start -->
 ## Run it locally, step by step
 
 1. **Install [Node.js](https://nodejs.org) 24** or newer.
@@ -39,7 +36,6 @@ It runs on Electron's Chromium rather than a Helium build. [docs/helium-parity.m
    On a Mac you can double-click `app/start.command` instead. The first run installs Electron.
 
 4. **Quit** with `Cmd+Q` on macOS or by closing the window.
-<!-- run-steps:end -->
 
 ## Install
 
